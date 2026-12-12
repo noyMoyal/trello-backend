@@ -2,6 +2,8 @@ import { ObjectId } from 'mongodb'
 
 import { logger } from '../../services/logger.service.js'
 import { dbService } from '../../services/db.service.js'
+import { asyncLocalStorage } from '../../services/als.service.js'
+import { makeId } from '../../services/util.service.js'
 
 export const boardService = {
   query,
@@ -9,6 +11,7 @@ export const boardService = {
   add,
   update,
   remove,
+  updateTask,
 }
 
 async function query() {
@@ -67,6 +70,39 @@ async function update(board) {
     return board
   } catch (err) {
     logger.error(`cannot update board ${board._id}`, err)
+    throw err
+  }
+}
+
+async function updateTask(boardId, groupId, task, activityTitle) {
+  try {
+    const { loggedinUser } = asyncLocalStorage.getStore()
+    const byMember = loggedinUser || { _id: 'guest', fullname: 'Guest', imgUrl: '' }
+
+    const criteria = { _id: ObjectId.createFromHexString(boardId) }
+    const collection = await dbService.getCollection('board')
+    const board = await collection.findOne(criteria)
+
+    const group = board.groups.find((group) => group.id === groupId)
+    const idx = group.tasks.findIndex((currTask) => currTask.id === task.id)
+    group.tasks[idx] = task
+
+    const activity = {
+      id: makeId(),
+      txt: activityTitle,
+      createdAt: Date.now(),
+      byMember: { _id: byMember._id, fullname: byMember.fullname, imgUrl: byMember.imgUrl || '' },
+      group: { id: group.id, title: group.title },
+      task: { id: task.id, title: task.title },
+    }
+    board.activities = [...(board.activities || []), activity]
+
+    await collection.updateOne(criteria, {
+      $set: { groups: board.groups, activities: board.activities },
+    })
+    return [task, activity]
+  } catch (err) {
+    logger.error(`cannot update task ${task.id}`, err)
     throw err
   }
 }

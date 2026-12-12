@@ -55,3 +55,15 @@ export async function removeBoard(req, res) {
 		res.status(400).send({ err: 'Failed to remove board' })
 	}
 }
+
+export async function updateTask(req, res) {
+	try {
+		const { id, groupId } = req.params
+		const { task, activityTitle } = req.body
+		const result = await boardService.updateTask(id, groupId, task, activityTitle)
+		res.json(result)
+	} catch (err) {
+		logger.error('Failed to update task', err)
+		res.status(400).send({ err: 'Failed to update task' })
+	}
+}
