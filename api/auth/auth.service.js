@@ -44,7 +44,8 @@ async function signup({ username, password, fullname, imgUrl, isAdmin }) {
 function getLoginToken(user) {
 	const userInfo = { 
         _id: user._id, 
-        fullname: user.fullname, 
+        fullname: user.fullname,
+		imgUrl: user.imgUrl, 
         score: user.score,
         isAdmin: user.isAdmin,
     }
